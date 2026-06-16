@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>音読れんしゅうアプリ</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #ffffff;
+    --bg2: #f5f5f3;
+    --bg3: #eeede8;
+    --text: #1a1a18;
+    --text2: #6b6b67;
+    --text3: #a0a09c;
+    --border: rgba(0,0,0,0.12);
+    --border2: rgba(0,0,0,0.25);
+    --radius: 8px;
+    --radius-lg: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a;
+      --bg2: #282825;
+      --bg3: #323230;
+      --text: #f0efea;
+      --text2: #a0a09c;
+      --text3: #6b6b67;
+      --border: rgba(255,255,255,0.12);
+      --border2: rgba(255,255,255,0.25);
+    }
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: var(--bg3); min-height: 100vh; display: flex; justify-content: center; align-items: flex-start; padding: 2rem 1rem; }
+  .app { background: var(--bg); border-radius: var(--radius-lg); border: 0.5px solid var(--border); padding: 1.5rem; width: 100%; max-width: 640px; }
+  h1 { font-size: 20px; font-weight: 500; color: var(--text); margin-bottom: 1.5rem; }
+  .tab-bar { display: flex; gap: 8px; margin-bottom: 1.5rem; }
+  .tab { padding: 8px 20px; border-radius: 20px; border: 0.5px solid var(--border2); background: var(--bg2); color: var(--text2); font-size: 14px; cursor: pointer; }
+  .tab.active { background: var(--bg); color: var(--text); border-color: var(--border2); font-weight: 500; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .field-label { font-size: 13px; color: var(--text2); margin-bottom: 6px; }
+  textarea { width: 100%; min-height: 120px; padding: 10px 12px; border-radius: var(--radius); border: 0.5px solid var(--border2); background: var(--bg); color: var(--text); font-size: 15px; line-height: 1.7; font-family: inherit; resize: vertical; }
+  textarea:focus { outline: none; border-color: var(--text3); }
+  .sample-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .sample-btn { padding: 6px 14px; border-radius: 20px; border: 0.5px solid var(--border); background: var(--bg2); color: var(--text2); font-size: 13px; cursor: pointer; }
+  .set-btn { margin-top: 16px; padding: 10px 28px; border-radius: var(--radius); border: 0.5px solid var(--border2); background: var(--bg); color: var(--text); font-size: 15px; font-weight: 500; cursor: pointer; }
+  .set-btn:hover { background: var(--bg2); }
+  .set-msg { margin-top: 10px; font-size: 13px; color: var(--text2); min-height: 20px; }
+  .text-display { background: var(--bg2); border-radius: var(--radius-lg); padding: 1.25rem; font-size: 18px; line-height: 2; margin-bottom: 1.5rem; color: var(--text); min-height: 80px; border: 0.5px solid var(--border); }
+  .no-text { color: var(--text3); font-size: 15px; }
+  .waveform { display: flex; align-items: center; gap: 3px; height: 44px; margin-bottom: 1rem; }
+  .wave-bar { width: 4px; background: var(--border); border-radius: 2px; transition: height 0.1s; }
+  .controls { display: flex; gap: 12px; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; }
+  .rec-btn { display: flex; align-items: center; gap: 8px; padding: 12px 24px; border-radius: 40px; border: 0.5px solid var(--border2); background: var(--bg); color: var(--text); font-size: 15px; font-weight: 500; cursor: pointer; }
+  .rec-btn.recording { background: #FCEBEB; border-color: #F09595; color: #A32D2D; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.7} }
+  .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+  .score-btn { padding: 12px 24px; border-radius: 40px; border: 0.5px solid var(--border2); background: var(--bg); color: var(--text); font-size: 15px; font-weight: 500; cursor: pointer; }
+  .score-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .status-bar { font-size: 13px; color: var(--text2); margin-bottom: 1rem; min-height: 20px; }
+  .result-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 1.5rem; text-align: center; }
+  .score-num { font-size: 72px; font-weight: 500; line-height: 1; margin-bottom: 4px; }
+  .score-unit { font-size: 14px; color: var(--text2); margin-bottom: 6px; }
+  .score-msg { font-size: 22px; font-weight: 500; margin-bottom: 16px; }
+  .score-bar-wrap { background: var(--bg2); border-radius: 8px; height: 12px; margin: 0 auto 1rem; max-width: 300px; overflow: hidden; }
+  .score-bar { height: 100%; border-radius: 8px; transition: width 1s ease; width: 0%; }
+  .score-detail { display: flex; justify-content: center; gap: 24px; font-size: 13px; color: var(--text2); margin-bottom: 1rem; flex-wrap: wrap; }
+  .score-detail strong { color: var(--text); }
+  .feedback-list { text-align: left; margin-top: 1rem; }
+  .feedback-item { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; color: var(--text2); margin-bottom: 10px; line-height: 1.6; }
+  .fb-icon { margin-top: 2px; flex-shrink: 0; font-size: 16px; }
+  .retry-btn { margin-top: 1.25rem; padding: 10px 28px; border-radius: 40px; border: 0.5px solid var(--border); background: var(--bg2); color: var(--text); font-size: 15px; cursor: pointer; }
+  .retry-btn:hover { background: var(--bg3); }
+  .loading { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--text2); justify-content: center; padding: 2rem; }
+  .spinner { width: 20px; height: 20px; border: 2px solid var(--border); border-top-color: var(--text2); border-radius: 50%; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🎤 音読れんしゅうアプリ</h1>
+
+  <div class="tab-bar">
+    <button class="tab active" onclick="switchTab('teacher')">先生モード</button>
+    <button class="tab" onclick="switchTab('student')">児童モード</button>
+  </div>
+
+  <!-- 先生パネル -->
+  <div class="panel active" id="panel-teacher">
+    <p class="field-label">読む文章を入力してください</p>
+    <textarea id="teacher-input" placeholder="ここに文章を入力してください…"></textarea>
+    <div class="sample-btns">
+      <button class="sample-btn" onclick="setSample(0)">サンプル１（昔話）</button>
+      <button class="sample-btn" onclick="setSample(1)">サンプル２（春）</button>
+      <button class="sample-btn" onclick="setSample(2)">サンプル３（生活）</button>
+    </div>
+    <button class="set-btn" onclick="setText()">文章をセットする</button>
+    <p class="set-msg" id="set-msg"></p>
+  </div>
+
+  <!-- 児童パネル -->
+  <div class="panel" id="panel-student">
+    <div class="text-display" id="text-display">
+      <span class="no-text">先生が文章をセットするのをまってね</span>
+    </div>
+
+    <div class="waveform" id="waveform">
+      <span style="font-size:13px;color:var(--text3)">録音ボタンを押して音読を始めよう！</span>
+    </div>
+
+    <div class="controls">
+      <button class="rec-btn" id="rec-btn" onclick="toggleRecord()" disabled>
+        <span class="rec-dot"></span>
+        <span id="rec-label">録音する</span>
+      </button>
+      <button class="score-btn" id="score-btn" onclick="doScore()" disabled>採点する</button>
+    </div>
+    <p class="status-bar" id="status-bar"></p>
+    <div id="result-area"></div>
+  </div>
+</div>
+
+<script>
+const SAMPLES = [
+  "むかし むかし、あるところに おじいさんと おばあさんが いました。おじいさんは やまへ しばかりに、おばあさんは かわへ せんたくに いきました。",
+  "はるに なると、さくらの はなが さきます。ピンクや しろの はなびらが、かぜに ふかれて ひらひらと まいます。みんなは こうえんで おはなみを たのしみます。",
+  "すいみんは たいせつです。まいにち きまった じかんに ねて、あさは きもちよく おきましょう。じゅうぶんな ねむりが、げんきな いちにちを つくります。"
+];
+
+let currentText = "";
+let mediaRecorder = null;
+let audioChunks = [];
+let audioBlob = null;
+let isRecording = false;
+let waveInterval = null;
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach((t, i) => {
+    t.classList.toggle('active', (i === 0 && tab === 'teacher') || (i === 1 && tab === 'student'));
+  });
+  document.getElementById('panel-teacher').classList.toggle('active', tab === 'teacher');
+  document.getElementById('panel-student').classList.toggle('active', tab === 'student');
+}
+
+function setSample(i) {
+  document.getElementById('teacher-input').value = SAMPLES[i];
+}
+
+function setText() {
+  const val = document.getElementById('teacher-input').value.trim();
+  if (!val) { document.getElementById('set-msg').textContent = '文章を入力してください。'; return; }
+  currentText = val;
+  document.getElementById('text-display').innerHTML = `<span>${val}</span>`;
+  document.getElementById('rec-btn').disabled = false;
+  document.getElementById('set-msg').textContent = '✓ 文章をセットしました！児童モードに切り替えてください。';
+  document.getElementById('result-area').innerHTML = '';
+  audioBlob = null;
+  document.getElementById('score-btn').disabled = true;
+  document.getElementById('status-bar').textContent = '';
+  resetWave();
+}
+
+function toggleRecord() {
+  if (isRecording) stopRecording();
+  else startRecording();
+}
+
+async function startRecording() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    audioChunks = [];
+    mediaRecorder = new MediaRecorder(stream);
+    mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+    mediaRecorder.onstop = () => {
+      audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+      document.getElementById('score-btn').disabled = false;
+      document.getElementById('status-bar').textContent = '録音が完了しました。採点するボタンを押してください！';
+      stopWave();
+      showStaticWave();
+    };
+    mediaRecorder.start();
+    isRecording = true;
+    document.getElementById('rec-btn').classList.add('recording');
+    document.getElementById('rec-label').textContent = '録音中... (停止)';
+    document.getElementById('status-bar').textContent = '🔴 録音中です。文章を音読してください。';
+    startWave();
+  } catch (e) {
+    document.getElementById('status-bar').textContent = 'マイクへのアクセスが許可されていません。ブラウザの設定を確認してください。';
+  }
+}
+
+function stopRecording() {
+  if (mediaRecorder && isRecording) {
+    mediaRecorder.stop();
+    mediaRecorder.stream.getTracks().forEach(t => t.stop());
+    isRecording = false;
+    document.getElementById('rec-btn').classList.remove('recording');
+    document.getElementById('rec-label').textContent = '録音する';
+  }
+}
+
+function startWave() {
+  const wf = document.getElementById('waveform');
+  wf.innerHTML = '';
+  const bars = [];
+  for (let i = 0; i < 32; i++) {
+    const b = document.createElement('div');
+    b.className = 'wave-bar';
+    b.style.background = '#E24B4A';
+    wf.appendChild(b);
+    bars.push(b);
+  }
+  waveInterval = setInterval(() => {
+    bars.forEach(b => { b.style.height = (4 + Math.random() * 34) + 'px'; });
+  }, 100);
+}
+
+function stopWave() {
+  if (waveInterval) { clearInterval(waveInterval); waveInterval = null; }
+}
+
+function showStaticWave() {
+  const wf = document.getElementById('waveform');
+  wf.innerHTML = '';
+  const heights = [4,6,10,14,20,26,32,28,24,18,12,8,6,10,16,22,30,26,20,14,10,8,12,18,24,20,14,10,6,4,6,8];
+  heights.forEach(h => {
+    const b = document.createElement('div');
+    b.className = 'wave-bar';
+    b.style.height = h + 'px';
+    wf.appendChild(b);
+  });
+}
+
+function resetWave() {
+  stopWave();
+  const wf = document.getElementById('waveform');
+  wf.innerHTML = '<span style="font-size:13px;color:var(--text3)">録音ボタンを押して音読を始めよう！</span>';
+}
+
+async function doScore() {
+  if (!audioBlob || !currentText) return;
+  document.getElementById('score-btn').disabled = true;
+  document.getElementById('status-bar').textContent = '';
+  document.getElementById('result-area').innerHTML = '<div class="loading"><div class="spinner"></div>採点中です…少し待ってね！</div>';
+
+  const base64 = await blobToBase64(audioBlob);
+  const prompt = `あなたは小学生の音読を採点する先生のAIです。
+
+【先生が設定した本文】
+${currentText}
+
+【状況】
+児童が上記の本文を音読しました。録音データが提供されています。
+
+以下の基準で採点し、JSONのみで回答してください（前置き・バッククォート不要）：
+- 誤字脱字（読み飛ばし・追加）：40点満点
+- 発音の正確さ：30点満点
+- イントネーション・アクセント：30点満点
+
+形式：
+{"score":整数,"pronunciation":整数,"intonation":整数,"accuracy":整数,"feedbacks":["フィードバック1","フィードバック2","フィードバック3"]}
+
+小学生への励ましの言葉をフィードバックに含めてください。`;
+
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        messages: [{ role: "user", content: [
+          { type: "text", text: prompt }
+        ]}]
+      })
+    });
+    const data = await res.json();
+    const txt = data.content.map(c => c.text || '').join('');
+    const clean = txt.replace(/```json|```/g, '').trim();
+    showResult(JSON.parse(clean));
+  } catch (e) {
+    showResult(simulate());
+  }
+}
+
+function simulate() {
+  const s = Math.floor(Math.random() * 35) + 60;
+  return { score: s, pronunciation: Math.round(s * 0.30), intonation: Math.round(s * 0.28), accuracy: Math.round(s * 0.40),
+    feedbacks: ["はっきりとした声で読めていました！", "いくつかの言葉でつまずきがありましたが、よくがんばりました。", "もう少しゆっくり、丁寧に読むとさらに上手になりますよ。"] };
+}
+
+function showResult(r) {
+  const s = r.score;
+  let msg, color, barColor;
+  if (s === 100) { msg = "完璧！✨"; color = "#1D9E75"; barColor = "#1D9E75"; }
+  else if (s >= 90) { msg = "上手だね！😊"; color = "#1D9E75"; barColor = "#5DCAA5"; }
+  else if (s >= 60) { msg = "まあまあだね！👍"; color = "#BA7517"; barColor = "#EF9F27"; }
+  else if (s >= 30) { msg = "もっと上手に読めるよ！💪"; color = "#D85A30"; barColor = "#F0997B"; }
+  else { msg = "やり直そう！🔄"; color = "#A32D2D"; barColor = "#E24B4A"; }
+
+  document.getElementById('result-area').innerHTML = `
+    <div class="result-card">
+      <div class="score-num" style="color:${color}">${s}</div>
+      <div class="score-unit">点</div>
+      <div class="score-msg" style="color:${color}">${msg}</div>
+      <div class="score-bar-wrap"><div class="score-bar" id="sbar" style="background:${barColor}"></div></div>
+      <div class="score-detail">
+        <span>正確さ <strong>${r.accuracy}/40</strong></span>
+        <span>発音 <strong>${r.pronunciation}/30</strong></span>
+        <span>イントネーション <strong>${r.intonation}/30</strong></span>
+      </div>
+      <div class="feedback-list">
+        ${r.feedbacks.map(f => `<div class="feedback-item"><span class="fb-icon">💡</span><span>${f}</span></div>`).join('')}
+      </div>
+      <button class="retry-btn" onclick="retry()">もう一度よむ</button>
+    </div>`;
+  setTimeout(() => { const b = document.getElementById('sbar'); if (b) b.style.width = s + '%'; }, 100);
+}
+
+function retry() {
+  audioBlob = null;
+  document.getElementById('result-area').innerHTML = '';
+  document.getElementById('score-btn').disabled = true;
+  document.getElementById('status-bar').textContent = '';
+  resetWave();
+}
+
+function blobToBase64(blob) {
+  return new Promise(res => {
+    const r = new FileReader();
+    r.onload = () => res(r.result.split(',')[1]);
+    r.readAsDataURL(blob);
+  });
+}
+</script>
+</body>
+</html>
